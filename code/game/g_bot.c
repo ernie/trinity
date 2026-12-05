@@ -874,8 +874,7 @@ void G_AddRandomBot( team_t team ) {
 	info = NULL;
 
 #ifdef MISSIONPACK
-	// Clanned team fill: 75% of adds draw from the team's own roster
-	if ( clanIdx >= 0 && random() < 0.75f ) {
+	if ( clanIdx >= 0 ) {
 		const clan_t	*clan = &g_clans[clanIdx];
 		const char		*names[MAX_CLAN_MEMBERS];
 
