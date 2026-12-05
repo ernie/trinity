@@ -538,7 +538,7 @@ qboolean	ConsoleCommand( void ) {
 		char userinfo[MAX_INFO_STRING];
 
 		if ( trap_Argc() < 2 ) {
-			G_Printf( "Usage: trinity_name_conflict <slot>\n" );
+			G_Printf( "Usage: trinity_name_conflict <slot> [own]\n" );
 			return qtrue;
 		}
 
@@ -556,8 +556,12 @@ qboolean	ConsoleCommand( void ) {
 		trap_SetUserinfo( clientNum, userinfo );
 		ClientUserinfoChanged( clientNum );
 
-		trap_SendServerCommand( clientNum,
-			"print \"Your name is reserved. Use ^3/name ^7to choose another.\n\"" );
+		// With own, the collector explains signing in.
+		trap_Argv( 2, arg, sizeof( arg ) );
+		if ( Q_stricmp( arg, "own" ) ) {
+			trap_SendServerCommand( clientNum,
+				"print \"Your name is reserved. Use ^3/name ^7to choose another.\n\"" );
+		}
 
 		G_Printf( "Trinity name conflict for client %i, reset to UnnamedPlayer\n", clientNum );
 		return qtrue;
