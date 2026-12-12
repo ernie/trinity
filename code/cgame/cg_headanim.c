@@ -309,10 +309,10 @@ int CG_HeadParseAnims( const char *text, int headFrames, headAnim_t anims[HEAD_N
 	return defined;
 }
 
-#define HEAD_RISE_MSEC		40
-#define HEAD_FALL_MSEC		120
+#define HEAD_TALK_MSEC		40
+#define HEAD_OPEN_MSEC		15
 
-static const float headTalkTargets[] = { 0.0f, 0.4f, 0.6f, 0.8f, 1.0f };
+static const float headTalkTargets[] = { 0.0f, 0.35f, 0.5f, 0.75f, 1.0f };
 
 static const struct {
 	const char	*name;
@@ -366,7 +366,8 @@ CG_HeadOpenness
 ======================
 */
 float CG_HeadOpenness( float current, float target, int msec ) {
-	int tau = target > current ? HEAD_RISE_MSEC : HEAD_FALL_MSEC;
+	// a voice must show on the beak the moment it starts
+	int tau = target > current && current < headTalkTargets[1] ? HEAD_OPEN_MSEC : HEAD_TALK_MSEC;
 
 	if ( msec <= 0 ) {
 		return current;
