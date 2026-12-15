@@ -15,10 +15,6 @@ qboolean vrActive = qfalse;
 static void CG_VR_ResetState( void );
 static void CG_WeaponAdjustDraw( void );
 
-// 4x4 matrix for the world-oriented entity math below (drop-local type).
-typedef vec_t vr_matrix4x4[4][4];
-#define vr_matrix4x4 vr_matrix4x4
-
 // refEntity_t.shaderRGBA is byte[4] in stock ioq3 and Quake3e's color4ub_t
 // union in this tree; both are four bytes at the field's address. The drop
 // writes through this accessor so it compiles against either shape.
@@ -1460,184 +1456,31 @@ hooks below.
 ==============================================================================
 */
 
-#define M_PI2		(float)6.28318530717958647692
-
 /*
 =================
-SinCos
+CG_VR_TurnAngles
+
+Turns angles by a rotation given in their own frame
 =================
 */
-static void SinCos( float radians, float *sine, float *cosine )
-{
-#if _MSC_VER == 1200
-    _asm
-	{
-		fld	dword ptr [radians]
-		fsincos
+static void CG_VR_TurnAngles( vec3_t angles, const vec3_t turn ) {
+	vec3_t	axis[3], turnAxis[3], out[3];
+	float	flat;
 
-		mov edx, dword ptr [cosine]
-		mov eax, dword ptr [sine]
+	AnglesToAxis( angles, axis );
+	AnglesToAxis( turn, turnAxis );
+	MatrixMultiply( turnAxis, axis, out );
 
-		fstp dword ptr [edx]
-		fstp dword ptr [eax]
+	flat = sqrt( out[0][0] * out[0][0] + out[0][1] * out[0][1] );
+	angles[PITCH] = RAD2DEG( atan2( -out[0][2], flat ) );
+	if ( flat > 0.001f ) {
+		angles[YAW] = RAD2DEG( atan2( out[0][1], out[0][0] ) );
+		angles[ROLL] = RAD2DEG( atan2( out[1][2], out[2][2] ) );
+	} else {
+		// pointing straight up or down, yaw and roll turn about one axis
+		angles[YAW] = RAD2DEG( atan2( -out[1][0], out[1][1] ) );
+		angles[ROLL] = 0.0f;
 	}
-#else
-  // I think, better use math.h function, instead of ^
-    *sine = sin(radians);
-    *cosine = cos(radians);
-#endif
-}
-
-static void Matrix4x4_Concat (vr_matrix4x4 out, vr_matrix4x4 in1, vr_matrix4x4 in2)
-{
-    out[0][0] = in1[0][0] * in2[0][0] + in1[0][1] * in2[1][0] + in1[0][2] * in2[2][0] + in1[0][3] * in2[3][0];
-    out[0][1] = in1[0][0] * in2[0][1] + in1[0][1] * in2[1][1] + in1[0][2] * in2[2][1] + in1[0][3] * in2[3][1];
-    out[0][2] = in1[0][0] * in2[0][2] + in1[0][1] * in2[1][2] + in1[0][2] * in2[2][2] + in1[0][3] * in2[3][2];
-    out[0][3] = in1[0][0] * in2[0][3] + in1[0][1] * in2[1][3] + in1[0][2] * in2[2][3] + in1[0][3] * in2[3][3];
-    out[1][0] = in1[1][0] * in2[0][0] + in1[1][1] * in2[1][0] + in1[1][2] * in2[2][0] + in1[1][3] * in2[3][0];
-    out[1][1] = in1[1][0] * in2[0][1] + in1[1][1] * in2[1][1] + in1[1][2] * in2[2][1] + in1[1][3] * in2[3][1];
-    out[1][2] = in1[1][0] * in2[0][2] + in1[1][1] * in2[1][2] + in1[1][2] * in2[2][2] + in1[1][3] * in2[3][2];
-    out[1][3] = in1[1][0] * in2[0][3] + in1[1][1] * in2[1][3] + in1[1][2] * in2[2][3] + in1[1][3] * in2[3][3];
-    out[2][0] = in1[2][0] * in2[0][0] + in1[2][1] * in2[1][0] + in1[2][2] * in2[2][0] + in1[2][3] * in2[3][0];
-    out[2][1] = in1[2][0] * in2[0][1] + in1[2][1] * in2[1][1] + in1[2][2] * in2[2][1] + in1[2][3] * in2[3][1];
-    out[2][2] = in1[2][0] * in2[0][2] + in1[2][1] * in2[1][2] + in1[2][2] * in2[2][2] + in1[2][3] * in2[3][2];
-    out[2][3] = in1[2][0] * in2[0][3] + in1[2][1] * in2[1][3] + in1[2][2] * in2[2][3] + in1[2][3] * in2[3][3];
-    out[3][0] = in1[3][0] * in2[0][0] + in1[3][1] * in2[1][0] + in1[3][2] * in2[2][0] + in1[3][3] * in2[3][0];
-    out[3][1] = in1[3][0] * in2[0][1] + in1[3][1] * in2[1][1] + in1[3][2] * in2[2][1] + in1[3][3] * in2[3][1];
-    out[3][2] = in1[3][0] * in2[0][2] + in1[3][1] * in2[1][2] + in1[3][2] * in2[2][2] + in1[3][3] * in2[3][2];
-    out[3][3] = in1[3][0] * in2[0][3] + in1[3][1] * in2[1][3] + in1[3][2] * in2[2][3] + in1[3][3] * in2[3][3];
-}
-
-static void Matrix4x4_CreateFromEntity( vr_matrix4x4 out, const vec3_t angles, const vec3_t origin, float scale )
-{
-    float	angle, sr, sp, sy, cr, cp, cy;
-
-    if( angles[ROLL] )
-    {
-#ifdef XASH_VECTORIZE_SINCOS
-        SinCosFastVector3( DEG2RAD(angles[YAW]), DEG2RAD(angles[PITCH]), DEG2RAD(angles[ROLL]),
-			&sy, &sp, &sr,
-			&cy, &cp, &cr);
-#else
-        angle = angles[YAW] * (M_PI2 / 360.0f);
-        SinCos( angle, &sy, &cy );
-        angle = angles[PITCH] * (M_PI2 / 360.0f);
-        SinCos( angle, &sp, &cp );
-        angle = angles[ROLL] * (M_PI2 / 360.0f);
-        SinCos( angle, &sr, &cr );
-#endif
-
-        out[0][0] = (cp*cy) * scale;
-        out[0][1] = (sr*sp*cy+cr*-sy) * scale;
-        out[0][2] = (cr*sp*cy+-sr*-sy) * scale;
-        out[0][3] = origin[0];
-        out[1][0] = (cp*sy) * scale;
-        out[1][1] = (sr*sp*sy+cr*cy) * scale;
-        out[1][2] = (cr*sp*sy+-sr*cy) * scale;
-        out[1][3] = origin[1];
-        out[2][0] = (-sp) * scale;
-        out[2][1] = (sr*cp) * scale;
-        out[2][2] = (cr*cp) * scale;
-        out[2][3] = origin[2];
-        out[3][0] = 0.0f;
-        out[3][1] = 0.0f;
-        out[3][2] = 0.0f;
-        out[3][3] = 1.0f;
-    }
-    else if( angles[PITCH] )
-    {
-#ifdef XASH_VECTORIZE_SINCOS
-        SinCosFastVector2( DEG2RAD(angles[YAW]), DEG2RAD(angles[PITCH]),
-						  &sy, &sp,
-						  &cy, &cp);
-#else
-        angle = angles[YAW] * (M_PI2 / 360.0f);
-        SinCos( angle, &sy, &cy );
-        angle = angles[PITCH] * (M_PI2 / 360.0f);
-        SinCos( angle, &sp, &cp );
-#endif
-
-        out[0][0] = (cp*cy) * scale;
-        out[0][1] = (-sy) * scale;
-        out[0][2] = (sp*cy) * scale;
-        out[0][3] = origin[0];
-        out[1][0] = (cp*sy) * scale;
-        out[1][1] = (cy) * scale;
-        out[1][2] = (sp*sy) * scale;
-        out[1][3] = origin[1];
-        out[2][0] = (-sp) * scale;
-        out[2][1] = 0.0f;
-        out[2][2] = (cp) * scale;
-        out[2][3] = origin[2];
-        out[3][0] = 0.0f;
-        out[3][1] = 0.0f;
-        out[3][2] = 0.0f;
-        out[3][3] = 1.0f;
-    }
-    else if( angles[YAW] )
-    {
-        angle = angles[YAW] * (M_PI2 / 360.0f);
-        SinCos( angle, &sy, &cy );
-
-        out[0][0] = (cy) * scale;
-        out[0][1] = (-sy) * scale;
-        out[0][2] = 0.0f;
-        out[0][3] = origin[0];
-        out[1][0] = (sy) * scale;
-        out[1][1] = (cy) * scale;
-        out[1][2] = 0.0f;
-        out[1][3] = origin[1];
-        out[2][0] = 0.0f;
-        out[2][1] = 0.0f;
-        out[2][2] = scale;
-        out[2][3] = origin[2];
-        out[3][0] = 0.0f;
-        out[3][1] = 0.0f;
-        out[3][2] = 0.0f;
-        out[3][3] = 1.0f;
-    }
-    else
-    {
-        out[0][0] = scale;
-        out[0][1] = 0.0f;
-        out[0][2] = 0.0f;
-        out[0][3] = origin[0];
-        out[1][0] = 0.0f;
-        out[1][1] = scale;
-        out[1][2] = 0.0f;
-        out[1][3] = origin[1];
-        out[2][0] = 0.0f;
-        out[2][1] = 0.0f;
-        out[2][2] = scale;
-        out[2][3] = origin[2];
-        out[3][0] = 0.0f;
-        out[3][1] = 0.0f;
-        out[3][2] = 0.0f;
-        out[3][3] = 1.0f;
-    }
-}
-
-static void Matrix4x4_ConvertToEntity( vec4_t *in, vec3_t angles, vec3_t origin )
-{
-  float xyDist = sqrt( in[0][0] * in[0][0] + in[1][0] * in[1][0] );
-
-  // enough here to get angles?
-  if( xyDist > 0.001f )
-  {
-    angles[0] = RAD2DEG( atan2( -in[2][0], xyDist ));
-    angles[1] = RAD2DEG( atan2( in[1][0], in[0][0] ));
-    angles[2] = RAD2DEG( atan2( in[2][1], in[2][2] ));
-  }
-  else	// forward is mostly Z, gimbal lock
-  {
-    angles[0] = RAD2DEG( atan2( -in[2][0], xyDist ));
-    angles[1] = RAD2DEG( atan2( -in[0][1], in[1][1] ));
-    angles[2] = 0.0f;
-  }
-
-  origin[0] = in[0][3];
-  origin[1] = in[1][3];
-  origin[2] = in[2][3];
 }
 
 void rotateAboutOrigin(float x, float y, float rotation, vec2_t out)
@@ -2386,8 +2229,6 @@ qboolean CG_VR_WeaponHandPose( vec3_t origin, vec3_t angles, float *scale ) {
 			vec3_t offset;
 			vec3_t adjust;
 			vec3_t temp_offset;
-			vr_matrix4x4 m1, m2, m3;
-			vec3_t zero;
 			vec3_t adjForward, adjRight, adjUp;
 			VectorClear(temp_offset);
 			VectorClear(adjust);
@@ -2409,11 +2250,7 @@ qboolean CG_VR_WeaponHandPose( vec3_t origin, vec3_t angles, float *scale ) {
 			}
 
 			//Adjust angles for weapon models that aren't aligned very well
-			VectorClear(zero);
-			Matrix4x4_CreateFromEntity(m1, angles, zero, 1.0);
-			Matrix4x4_CreateFromEntity(m2, adjust, zero, 1.0);
-			Matrix4x4_Concat(m3, m1, m2);
-			Matrix4x4_ConvertToEntity(m3, angles, zero);
+			CG_VR_TurnAngles( angles, adjust );
 
 			//Now move weapon closer to proper origin
 			AngleVectors( angles, adjForward, adjRight, adjUp );
