@@ -8,6 +8,13 @@
 #else
 #define VR_RESOLVE( trap, ext ) \
 	( trap_GetValue( (ext), sizeof( ext ), #trap ) ? ( dll_##trap = atoi( ext ), qtrue ) : qfalse )
+
+// stock ioquake3 names the export attribute Q_EXPORT
+#ifdef Q_EXPORT
+#define VR_EXPORT Q_EXPORT
+#else
+#define VR_EXPORT DLLEXPORT
+#endif
 #endif
 
 // Registration during INIT establishes VR activity for this module's lifetime.

@@ -1169,7 +1169,7 @@ int UI_VR_OwnerDrawWidth( int ownerDraw, float scale ) {
 
 #ifndef Q3_VM
 // Capability marker for trusted native-module preflight.
-DLLEXPORT int TrinityVRAPI( void ) {
+VR_EXPORT int TrinityVRAPI( void ) {
 	return ( VR_API_MAJOR << 16 ) | VR_API_MINOR;
 }
 #endif

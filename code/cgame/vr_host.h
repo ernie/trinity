@@ -95,6 +95,10 @@ void CG_CalculateWeaponPosition( vec3_t origin, vec3_t angles );
 void CG_OffsetFirstPersonView( void );
 void CG_TrailItem( centity_t *cent, qhandle_t hModel, vec3_t offset, float scale );
 
+// ---- Stock functions that stock 1.32 defines without a prototype ----------
+
+void CG_DrawChar( int x, int y, int width, int height, int ch );
+
 // ---- Requirements this header cannot declare (structural) -----------------
 //
 // * bg_public.h: append STAT_VR_HEAD_PITCH and STAT_VR_HEAD_YAW_OFFSET at
