@@ -1339,7 +1339,7 @@ Format: ISO 8601 local timestamp, then message
 void QDECL G_LogPrintf( const char *fmt, ... ) {
 	va_list		argptr;
 	char		string[BIG_INFO_STRING];
-	int			len, n, msgStart;
+	int			len, n, msgStart, i;
 	qtime_t		now;
 
 	// ISO 8601 timestamp (local server time)
@@ -1355,6 +1355,13 @@ void QDECL G_LogPrintf( const char *fmt, ... ) {
 	va_end( argptr );
 
 	n = (int)strlen( string );
+
+	// a line of the log is one event, ended by the format's own line break
+	for ( i = msgStart; i < n - 1; i++ ) {
+		if ( (byte)string[i] < ' ' ) {
+			string[i] = ' ';
+		}
+	}
 
 	if ( g_dedicated.integer ) {
 		G_Printf( "%s", string + msgStart );
