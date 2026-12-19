@@ -69,19 +69,6 @@ models/players/goose/a_openwing
 	}
 }
 
-models/players/goose/a_wing
-{
-	{
-		map models/players/goose/a_wing_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/goose/a_wing_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/goose/a_body_red
 {
 	{
@@ -153,19 +140,6 @@ models/players/goose/a_openwing_red
 	}
 }
 
-models/players/goose/a_wing_red
-{
-	{
-		map models/players/goose/a_wing_red_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/goose/a_wing_red_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/goose/a_body_blue
 {
 	{
@@ -232,19 +206,6 @@ models/players/goose/a_openwing_blue
 	}
 	{
 		map models/players/goose/a_openwing_blue_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
-models/players/goose/a_wing_blue
-{
-	{
-		map models/players/goose/a_wing_blue_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/goose/a_wing_blue_gain.png
 		blendFunc GL_ONE GL_ONE
 		rgbGen lightingDiffuse
 	}
@@ -340,19 +301,6 @@ models/players/gander/a_openwing
 	}
 }
 
-models/players/gander/a_wing
-{
-	{
-		map models/players/gander/a_wing_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gander/a_wing_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/gander/a_body_red
 {
 	{
@@ -438,19 +386,6 @@ models/players/gander/a_openwing_red
 	}
 	{
 		map models/players/gander/a_openwing_red_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
-models/players/gander/a_wing_red
-{
-	{
-		map models/players/gander/a_wing_red_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gander/a_wing_red_gain.png
 		blendFunc GL_ONE GL_ONE
 		rgbGen lightingDiffuse
 	}
@@ -546,19 +481,6 @@ models/players/gander/a_openwing_blue
 	}
 }
 
-models/players/gander/a_wing_blue
-{
-	{
-		map models/players/gander/a_wing_blue_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gander/a_wing_blue_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/honker/b_body
 {
 	{
@@ -625,19 +547,6 @@ models/players/honker/b_openwing
 	}
 	{
 		map models/players/honker/b_openwing_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
-models/players/honker/b_wing
-{
-	{
-		map models/players/honker/b_wing_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/honker/b_wing_gain.png
 		blendFunc GL_ONE GL_ONE
 		rgbGen lightingDiffuse
 	}
@@ -714,19 +623,6 @@ models/players/honker/b_openwing_red
 	}
 }
 
-models/players/honker/b_wing_red
-{
-	{
-		map models/players/honker/b_wing_red_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/honker/b_wing_red_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/honker/b_body_blue
 {
 	{
@@ -793,19 +689,6 @@ models/players/honker/b_openwing_blue
 	}
 	{
 		map models/players/honker/b_openwing_blue_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
-models/players/honker/b_wing_blue
-{
-	{
-		map models/players/honker/b_wing_blue_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/honker/b_wing_blue_gain.png
 		blendFunc GL_ONE GL_ONE
 		rgbGen lightingDiffuse
 	}
@@ -901,19 +784,6 @@ models/players/gawker/b_openwing
 	}
 }
 
-models/players/gawker/b_wing
-{
-	{
-		map models/players/gawker/b_wing_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gawker/b_wing_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/gawker/b_body_red
 {
 	{
@@ -1004,19 +874,6 @@ models/players/gawker/b_openwing_red
 	}
 }
 
-models/players/gawker/b_wing_red
-{
-	{
-		map models/players/gawker/b_wing_red_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gawker/b_wing_red_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
 models/players/gawker/b_body_blue
 {
 	{
@@ -1102,19 +959,6 @@ models/players/gawker/b_openwing_blue
 	}
 	{
 		map models/players/gawker/b_openwing_blue_gain.png
-		blendFunc GL_ONE GL_ONE
-		rgbGen lightingDiffuse
-	}
-}
-
-models/players/gawker/b_wing_blue
-{
-	{
-		map models/players/gawker/b_wing_blue_floor.png
-		rgbGen identityLighting
-	}
-	{
-		map models/players/gawker/b_wing_blue_gain.png
 		blendFunc GL_ONE GL_ONE
 		rgbGen lightingDiffuse
 	}
