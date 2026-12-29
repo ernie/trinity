@@ -67,6 +67,95 @@ static void CG_Viewpos_f (void) {
 		(int)cg.refdefViewAngles[YAW]);
 }
 
+static void CG_PrintSpot( const char *label, const vec3_t spot, const char *label2, const vec3_t spot2 ) {
+	CG_Printf( "%s %.1f %.1f %.1f %s %.4f %.4f %.4f\n", label, spot[0], spot[1], spot[2],
+		label2, spot2[0], spot2[1], spot2[2] );
+}
+
+static const char *CG_DescribeEntity( const centity_t *cent ) {
+	const entityState_t	*es = &cent->currentState;
+
+	if ( es->eType == ET_MOVER && es->solid == SOLID_BMODEL ) {
+		return va( "mover *%i", es->modelindex );
+	}
+	if ( es->eType == ET_PLAYER && es->clientNum >= 0 && es->clientNum < MAX_CLIENTS ) {
+		return va( "player %s", cgs.clientinfo[es->clientNum].name );
+	}
+	if ( es->eType == ET_ITEM && es->modelindex > 0 && es->modelindex < bg_numItems ) {
+		return va( "item %s", bg_itemlist[es->modelindex].pickup_name );
+	}
+	return va( "type %i", es->eType );
+}
+
+/*
+=============
+CG_Aimpos_f
+
+Debugging command to print the view, the hands and what the player aims at
+=============
+*/
+static void CG_Aimpos_f( void ) {
+	trace_t	trace;
+	vec3_t	start, end, dir, delta, angles;
+	float	reach, along;
+	int		i;
+
+	if ( !cg.snap ) {
+		return;
+	}
+	if ( !CG_VR_CrosshairScanRay( start, end ) ) {
+		VectorCopy( cg.refdef.vieworg, start );
+		VectorMA( start, 131072, cg.refdef.viewaxis[0], end );
+	}
+	VectorSubtract( end, start, dir );
+	VectorNormalize( dir );
+	CG_TraceRender( &trace, start, NULL, NULL, end, cg.snap->ps.clientNum, MASK_SHOT );
+	reach = Distance( start, trace.endpos );
+
+	CG_Printf( "map %s\n", cgs.mapname );
+	CG_Printf( "state%s%s%s%s\n", vrActive ? " vr" : " flat", cg.demoPlayback ? " playback" : "",
+		( cg.snap->ps.pm_flags & PMF_FOLLOW ) ? " following" : cg.snap->ps.pm_type == PM_SPECTATOR ? " spectating" : "",
+		cg.snap->ps.pm_type == PM_DEAD ? " dead" : "" );
+	vectoangles( cg.refdef.viewaxis[0], angles );
+	CG_PrintSpot( "eyes", cg.refdef.vieworg, "angles", angles );
+	if ( vrActive ) {
+		vec3_t origin;
+		CG_CalculateVRWeaponPosition( origin, angles );
+		CG_PrintSpot( "weapon", origin, "angles", angles );
+		CG_CalculateVROffHandPosition( origin, angles );
+		CG_PrintSpot( "offhand", origin, "angles", angles );
+	}
+	CG_PrintSpot( "aim", start, "direction", dir );
+	if ( trace.fraction < 1.0f ) {
+		CG_PrintSpot( "hit", trace.endpos, "normal", trace.plane.normal );
+	}
+
+	for ( i = 0 ; i < cg.snap->numEntities ; i++ ) {
+		const centity_t	*cent = &cg_entities[cg.snap->entities[i].number];
+		const entityState_t	*es = &cent->currentState;
+		const char	*label = "near";
+
+		if ( es->number == trace.entityNum ) {
+			label = "target";
+		} else if ( es->eType == ET_MOVER && es->solid == SOLID_BMODEL ) {
+			label = "mover";
+		} else {
+			if ( ( es->eType != ET_PLAYER && es->eType != ET_ITEM ) || ( es->eFlags & EF_NODRAW ) ) {
+				continue;
+			}
+			VectorSubtract( cent->lerpOrigin, start, delta );
+			along = DotProduct( delta, dir );
+			VectorMA( delta, -along, dir, delta );
+			if ( along < 0 || along > reach + 24 || VectorLength( delta ) > 24 ) {
+				continue;
+			}
+		}
+		CG_PrintSpot( va( "%s at", label ), cent->lerpOrigin, "angles", cent->lerpAngles );
+		CG_Printf( "%s is %s\n", label, CG_DescribeEntity( cent ) );
+	}
+	CG_VRHaptic( "pickup_shield", 0, 3, 100, 0, 0 );
+}
+
 static void CG_ScoresDown_f( void ) {
 
 #ifdef MISSIONPACK
@@ -942,6 +1031,7 @@ static consoleCommand_t	commands[] = {
 	{ "nextskin", CG_TestModelNextSkin_f },
 	{ "prevskin", CG_TestModelPrevSkin_f },
 	{ "viewpos", CG_Viewpos_f },
+	{ "aimpos", CG_Aimpos_f },
 	{ "+scores", CG_ScoresDown_f },
 	{ "-scores", CG_ScoresUp_f },
 	{ "+zoom", CG_ZoomDown_f },
